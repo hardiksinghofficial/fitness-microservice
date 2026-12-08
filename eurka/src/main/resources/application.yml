@@ -1,0 +1,13 @@
+server:
+  port: 2139
+
+spring:
+  application:
+    name: eureka
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:2139/eureka/}

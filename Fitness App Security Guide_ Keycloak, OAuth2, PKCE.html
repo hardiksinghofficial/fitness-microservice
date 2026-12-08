@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fitness App Security: Keycloak, OAuth2 and PKCE</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--code:#010409;--line:#30363d;--text:#e6edf3;--mute:#9da7b3;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--pur:#bc8cff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f8fa;--card:#fff;--code:#f0f3f6;--line:#d0d7de;--text:#1f2328;--mute:#59636e;--acc:#0969da;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--pur:#8250df}}
+:root[data-theme="dark"]{--bg:#0d1117;--card:#161b22;--code:#010409;--line:#30363d;--text:#e6edf3;--mute:#9da7b3;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--pur:#bc8cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+header{padding:28px 0 8px}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.2;margin:0 0 8px}
+h2{font-size:clamp(1.25rem,3.5vw,1.6rem);margin:40px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:22px 0 6px;color:var(--acc)}
+p,li{color:var(--text)}
+.mute{color:var(--mute)}
+.step{display:inline-block;background:var(--acc);color:var(--bg);font-weight:700;border-radius:999px;padding:1px 10px;font-size:.85rem;margin-right:8px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav a{color:var(--acc);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:8px;font-size:.9rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.box.ok{border-left:4px solid var(--ok)}.box.warn{border-left:4px solid var(--warn)}.box.bad{border-left:4px solid var(--bad)}.box.info{border-left:4px solid var(--acc)}
+.box b.t{display:block;margin-bottom:4px}
+.file{font:600 .8rem ui-monospace,Menlo,Consolas,monospace;color:var(--pur);margin:16px 0 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:6px 0 14px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;-webkit-overflow-scrolling:touch}
+code{font-family:ui-monospace,Menlo,Consolas,monospace}
+p code,li code,td code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.88em;color:var(--ok)}
+.c{color:var(--mute)}.k{color:var(--pur)}.s{color:var(--ok)}.n{color:var(--warn)}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.dia{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:14px 0;overflow-x:auto}
+.dia svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:560px}
+.dia .cap{color:var(--mute);font-size:.85rem;text-align:center;margin-top:6px}
+svg text{fill:var(--text);font:13px system-ui,sans-serif}
+svg .m{fill:var(--mute)}
+svg .r{fill:var(--card);stroke:var(--acc);stroke-width:1.5}
+svg .g{fill:var(--card);stroke:var(--ok);stroke-width:1.5}
+svg .p{fill:var(--card);stroke:var(--pur);stroke-width:1.5}
+svg .l{stroke:var(--mute);stroke-width:1.5;fill:none}
+svg .la{stroke:var(--acc);stroke-width:2;fill:none}
+svg .lg{stroke:var(--ok);stroke-width:2;fill:none}
+svg .lb{stroke:var(--bad);stroke-width:2;fill:none;stroke-dasharray:5 4}
+footer{margin:48px 0 24px;color:var(--mute);font-size:.85rem}
+@media (max-width:600px){.wrap{padding:12px}pre{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Fitness App Security<br><span style="color:var(--acc)">Keycloak · OAuth2 · PKCE · JWT</span></h1>
+<p class="mute">A beginner’s guide, from the basic ideas to the exact code. It follows the EmbarkX fitness microservices course (Spring Boot, Spring Cloud Gateway, React).</p>
+<p class="box warn"><b class="t">Note</b>I could not open the GitHub repository (it blocks automated access), so the code below is taken from the video transcript. Names in your repo may differ slightly. Compare the file names and packages with your copy.</p>
+<nav>
+<a href="#s1">1. Basics</a><a href="#s2">2. Big picture</a><a href="#s3">3. OAuth2</a><a href="#s4">4. PKCE</a><a href="#s5">5. JWT</a><a href="#s6">6. Keycloak</a><a href="#s7">7. Gateway</a><a href="#s8">8. User sync</a><a href="#s9">9. React</a><a href="#s10">10. CORS</a><a href="#s11">11. Test</a><a href="#s12">12. Fixes</a>
+</nav>
+</header>
+
+<h2 id="s1">1. The basics</h2>
+<p>Every secure app answers two questions:</p>
+<div class="tw"><table>
+<tr><th>Term</th><th>Question</th><th>In this app</th></tr>
+<tr><td>Authentication</td><td>Who are you?</td><td>Login with username and password at Keycloak</td></tr>
+<tr><td>Authorization</td><td>What may you access?</td><td>The gateway allows an API call only if the token is valid</td></tr>
+</table></div>
+<p>Before security was added, anyone could call <code>POST /api/activities</code> with no login, and the backend could not tell who was calling. Writing login code in every microservice would mean repeating password storage, sessions and logout many times. So the course moves all of it into one separate system, <b>Keycloak</b>, and every other service only checks <b>tokens</b>.</p>
+
+<h2 id="s2">2. The big picture</h2>
+<div class="dia">
+<svg viewBox="0 0 760 330" role="img" aria-label="Architecture of the secured fitness app">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58a6ff"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb950"/></marker></defs>
+<rect class="r" x="10" y="120" width="130" height="70" rx="10"/><text x="75" y="150" text-anchor="middle">React app</text><text class="m" x="75" y="170" text-anchor="middle">:5173</text>
+<rect class="p" x="290" y="10" width="150" height="70" rx="10"/><text x="365" y="40" text-anchor="middle">Keycloak</text><text class="m" x="365" y="60" text-anchor="middle">:8181 (login, tokens)</text>
+<rect class="g" x="290" y="120" width="150" height="70" rx="10"/><text x="365" y="150" text-anchor="middle">API Gateway</text><text class="m" x="365" y="170" text-anchor="middle">:8080 (checks token)</text>
+<rect class="r" x="590" y="20" width="150" height="55" rx="10"/><text x="665" y="53" text-anchor="middle">user-service :8081</text>
+<rect class="r" x="590" y="115" width="150" height="55" rx="10"/><text x="665" y="148" text-anchor="middle">activity-service :8082</text>
+<rect class="r" x="590" y="210" width="150" height="55" rx="10"/><text x="665" y="243" text-anchor="middle">ai-service :8083</text>
+<path class="la" d="M140 135 L288 55" marker-end="url(#a)"/><text class="m" x="150" y="85">1 login (PKCE)</text>
+<path class="la" d="M288 70 L140 150" marker-end="url(#a)" style="display:none"/>
+<path class="lg" d="M140 160 L288 160" marker-end="url(#g)"/><text class="m" x="170" y="180">2 Bearer token</text>
+<path class="l" d="M365 120 L365 82" stroke-dasharray="4 3"/><text class="m" x="372" y="104">public keys (JWKS)</text>
+<path class="lg" d="M440 140 L588 50" marker-end="url(#g)"/>
+<path class="lg" d="M440 155 L588 142" marker-end="url(#g)"/>
+<path class="lg" d="M440 175 L588 235" marker-end="url(#g)"/>
+<text class="m" x="445" y="290">Only the gateway is public. Internal services are reached through it.</text>
+</svg>
+<div class="cap">Keycloak issues tokens. The gateway verifies them. Services behind it are not exposed.</div>
+</div>
+<ol>
+<li>The React app sends the user to Keycloak to log in.</li>
+<li>Keycloak gives the app a token.</li>
+<li>The app sends the token with every API call to the gateway.</li>
+<li>The gateway verifies the token, then forwards the request to the right service.</li>
+</ol>
+
+<h2 id="s3">3. OAuth2: tokens instead of passwords</h2>
+<p>Old way: if a third-party app needed your data, you gave it your password. Three problems followed:</p>
+<ul><li><b>Security risk:</b> the app stores your real password.</li><li><b>No limits:</b> it can access everything, for as long as it likes.</li><li><b>Hard to revoke:</b> to cut off one app you change the password, which breaks every other app.</li></ul>
+<p>OAuth2 (open authorization) fixes this. The user logs in at a trusted server, and the app receives a <b>token</b> with limited scope and a limited lifetime. The app never sees the password.</p>
+<div class="tw"><table>
+<tr><th>Role</th><th>Meaning</th><th>In our app</th></tr>
+<tr><td>Resource owner</td><td>The user</td><td><code>user1</code>, <code>user2</code></td></tr>
+<tr><td>Client</td><td>App that wants access</td><td>React app</td></tr>
+<tr><td>Authorization server</td><td>Logs in the user, issues tokens</td><td>Keycloak</td></tr>
+<tr><td>Resource server</td><td>Protected API that checks tokens</td><td>API gateway</td></tr>
+</table></div>
+<p>OpenID Connect (OIDC) sits on top of OAuth2 and adds <i>who the user is</i> (the ID token and claims like <code>email</code>). Keycloak’s “OpenID Connect” client type gives you both.</p>
+
+<h2 id="s4">4. PKCE: why React needs it</h2>
+<p>The normal Authorization Code flow swaps a short-lived <b>code</b> for tokens, and proves the app’s identity with a <b>client secret</b>. That needs a backend to hide the secret. React runs entirely in the browser, so anyone can read its JavaScript. React is a <b>public client</b> and cannot keep a secret.</p>
+<div class="box bad"><b class="t">The attack without PKCE</b>The code comes back in a browser redirect (<code>?code=ABC123</code>). If something steals it, it can send the code to the token endpoint. With no secret to check, Keycloak cannot tell the thief from the real app.</div>
+<p><b>PKCE</b> (Proof Key for Code Exchange, say “pixie”) replaces the permanent secret with a <b>one-time secret made fresh for each login</b>:</p>
+<div class="tw"><table>
+<tr><th>Value</th><th>What it is</th><th>Sent when</th></tr>
+<tr><td><code>code_verifier</code></td><td>Random string made by the app</td><td>At the end (with the code)</td></tr>
+<tr><td><code>code_challenge</code></td><td>SHA-256 hash of the verifier</td><td>At the start (login request)</td></tr>
+</table></div>
+<p>A hash cannot be reversed, so seeing the challenge does not reveal the verifier.</p>
+
+<div class="dia">
+<svg viewBox="0 0 760 470" role="img" aria-label="PKCE login sequence">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58a6ff"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb950"/></marker></defs>
+<rect class="r" x="20" y="8" width="130" height="34" rx="8"/><text x="85" y="30" text-anchor="middle">React app</text>
+<rect class="p" x="315" y="8" width="130" height="34" rx="8"/><text x="380" y="30" text-anchor="middle">Keycloak</text>
+<rect class="g" x="610" y="8" width="130" height="34" rx="8"/><text x="675" y="30" text-anchor="middle">Gateway</text>
+<path class="l" d="M85 42V455M380 42V455M675 42V455" stroke-dasharray="3 4"/>
+<text class="m" x="95" y="70">1 make verifier, hash it = challenge</text>
+<path class="la" d="M85 92H378" marker-end="url(#b)"/><text x="95" y="86">2 /auth + code_challenge</text>
+<text class="m" x="390" y="118">3 save the challenge</text>
+<text class="m" x="390" y="150">4 user types username/password here</text>
+<path class="la" d="M380 182H87" marker-end="url(#b)"/><text x="130" y="176">5 redirect back with ?code=ABC</text>
+<path class="la" d="M85 222H378" marker-end="url(#b)"/><text x="95" y="216">6 /token + code + code_verifier</text>
+<text class="m" x="390" y="248">7 hash(verifier) == saved challenge ?</text>
+<path class="la" d="M380 282H87" marker-end="url(#b)"/><text x="125" y="276">8 access + ID + refresh tokens</text>
+<path class="lg" d="M85 340H673" marker-end="url(#d)"/><text x="230" y="334">9 API call, Authorization: Bearer token</text>
+<text class="m" x="440" y="372">10 check signature + expiry</text>
+<path class="lg" d="M675 402H87" marker-end="url(#d)"/><text x="260" y="396">11 200 with data (or 401 if invalid)</text>
+</svg>
+<div class="cap">Blue: login. Green: API calls. A stolen code is useless because the verifier never leaves the real app until step 6.</div>
+</div>
+
+<h2 id="s5">5. JWT: what the token contains</h2>
+<p>The access token is a JWT with three dot-separated parts: <code>header.payload.signature</code>. The payload is only encoded, <b>not encrypted</b>, so anyone holding the token can read it (paste one into jwt.io). The <b>signature</b> proves it was not changed.</p>
+<div class="tw"><table>
+<tr><th>Claim</th><th>Meaning</th></tr>
+<tr><td><code>sub</code></td><td>The user’s unique Keycloak ID. The whole app uses it as the user ID.</td></tr>
+<tr><td><code>exp</code></td><td>Expiry time</td></tr>
+<tr><td><code>iss</code></td><td>Realm that issued the token</td></tr>
+<tr><td><code>email</code>, <code>given_name</code>, <code>family_name</code></td><td>Profile data used by the sync filter</td></tr>
+</table></div>
+<p>Keycloak signs with a <b>private key</b> (RS256). Anyone can check the signature with the matching <b>public key</b>, published at the JWKS URL (<code>…/protocol/openid-connect/certs</code>). The gateway downloads the public keys once and verifies tokens locally.</p>
+<p>The three tokens: the <b>access token</b> (short-lived, sent to APIs), the <b>ID token</b> (identity for the client) and the <b>refresh token</b> (gets a new access token without logging in again).</p>
+
+<h2 id="s6">6. Step 1: set up Keycloak</h2>
+<p><span class="step">1</span>Run Keycloak in Docker (port 8181 on your machine, because the gateway uses 8080). Use the command from keycloak.org “Get started with Docker” and change the host port:</p>
+<pre><code>docker run -p 8181:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak:latest start-dev</code></pre>
+<p>Open <code>http://localhost:8181</code> and log in with admin / admin.</p>
+<p><span class="step">2</span>Create a <b>realm</b> named <code>fitness-oauth2</code>. A realm is an isolated space with its own users and clients.</p>
+<p><span class="step">3</span><b>Clients → Create client</b>:</p>
+<div class="tw"><table>
+<tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+<tr><td>Client type</td><td>OpenID Connect</td><td>OAuth2 plus identity</td></tr>
+<tr><td>Client ID</td><td><code>oauth2-pkce-client</code></td><td>Used in React and Postman</td></tr>
+<tr><td>Client authentication</td><td>Off</td><td>Public client, no secret</td></tr>
+<tr><td>Standard flow</td><td>On</td><td>Authorization code flow</td></tr>
+<tr><td>Direct access grants</td><td>On</td><td>Easy testing. Turn off in production</td></tr>
+<tr><td>Valid redirect URIs</td><td><code>http://localhost:5173</code></td><td>Codes are sent only here</td></tr>
+<tr><td>Web origins</td><td><code>http://localhost:5173</code></td><td>Allows browser calls from the app</td></tr>
+</table></div>
+<p><span class="step">4</span><b>Enforce PKCE:</b> in newer Keycloak versions it is on the client’s <b>Settings → Capability config → PKCE Method → S256</b>. In older versions it is under <b>Advanced</b>. Save. It is optional for the app to work, but it makes Keycloak reject logins that skip PKCE.</p>
+<p><span class="step">5</span><b>Users → Add user</b> (<code>user1</code>, email, names). In <b>Credentials</b> set <code>password1</code> and turn <b>Temporary</b> off.</p>
+<p><span class="step">6</span>Open <b>Realm settings → OpenID Endpoint Configuration</b> and note three URLs:</p>
+<pre><code>auth  : http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/auth
+token : http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/token
+certs : http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/certs</code></pre>
+
+<h2 id="s7">7. Step 2: secure the API gateway</h2>
+<p>Everything in this step goes in the <b>gateway</b> project only.</p>
+<p><span class="step">1</span>Add the dependency.</p>
+<p class="file">gateway/pom.xml</p>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-oauth2-resource-server&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+<p><span class="step">2</span>Add the public-key URL. The gateway’s configuration lives in the config server, and the file name must match the app name.</p>
+<p class="file">config-server/src/main/resources/config/api-gateway.yml</p>
+<pre><code><span class="k">spring</span>:
+  <span class="k">security</span>:
+    <span class="k">oauth2</span>:
+      <span class="k">resourceserver</span>:
+        <span class="k">jwt</span>:
+          <span class="k">jwk-set-uri</span>: <span class="s">http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/certs</span></code></pre>
+<p><span class="step">3</span>Create the security rules (the gateway is reactive, so use the WebFlux classes).</p>
+<p class="file">gateway/src/main/java/com/fitness/gateway/SecurityConfig.java</p>
+<pre><code><span class="k">@Configuration</span>
+<span class="k">@EnableWebFluxSecurity</span>
+<span class="k">public class</span> SecurityConfig {
+
+  <span class="k">@Bean</span>
+  <span class="k">public</span> SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+    <span class="k">return</span> http
+      .cors(Customizer.withDefaults())
+      .csrf(ServerHttpSecurity.CsrfSpec::disable)
+      .authorizeExchange(ex -&gt; ex.anyExchange().authenticated())
+      .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))
+      .build();
+  }
+}</code></pre>
+<ul>
+<li><code>@EnableWebFluxSecurity</code>: turns on Spring Security for the reactive gateway.</li>
+<li><code>csrf disable</code>: CSRF attacks rely on browsers attaching cookies automatically. This app sends a bearer header, which browsers do not attach on their own.</li>
+<li><code>anyExchange().authenticated()</code>: every request must carry a valid token.</li>
+<li><code>oauth2ResourceServer().jwt()</code>: reads <code>Authorization: Bearer …</code> and verifies it with the JWKS keys.</li>
+</ul>
+<p><span class="step">4</span>Restart the <b>config server</b> first, then the <b>gateway</b>. Calls that worked before now return <b>401 Unauthorized</b>. That proves security is working.</p>
+<div class="box info"><b class="t">What the gateway checks</b>Signature valid (using Keycloak’s public key), token not expired, structure valid. Any failure returns 401. Keycloak is not called on every request.</div>
+
+<h2 id="s8">8. Step 3: sync Keycloak users into user-service</h2>
+<p>Keycloak holds login data. <code>user-service</code> (PostgreSQL) holds extra profile data (weight, age and so on). A user created in Keycloak does not exist in <code>user-service</code> yet, so the gateway creates the record on the user’s first request, using the token’s <code>sub</code> as the link.</p>
+<h3>8a. user-service changes</h3>
+<p>Add a <code>keycloakId</code> field to the <code>User</code> entity, <code>UserResponse</code> and <code>RegisterRequest</code>:</p>
+<pre><code><span class="k">private</span> String keycloakId;</code></pre>
+<p class="file">UserRepository.java</p>
+<pre><code>Boolean existsByKeycloakId(String keycloakId);
+Boolean existsByEmail(String email);
+User findByEmail(String email);</code></pre>
+<p class="file">UserController.java: validate by Keycloak ID</p>
+<pre><code><span class="k">@GetMapping</span>(<span class="s">"/{userId}/validate"</span>)
+<span class="k">public</span> ResponseEntity&lt;Boolean&gt; validateUser(<span class="k">@PathVariable</span> String userId) {
+  <span class="k">return</span> ResponseEntity.ok(userService.existByUserId(userId));
+}</code></pre>
+<p class="file">UserService.java</p>
+<pre><code><span class="k">public</span> Boolean existByUserId(String userId) {
+  <span class="k">return</span> userRepository.existsByKeycloakId(userId);
+}
+
+<span class="c">// in register(): if the email exists, return that user instead of throwing</span>
+<span class="k">if</span> (userRepository.existsByEmail(request.getEmail())) {
+  User existing = userRepository.findByEmail(request.getEmail());
+  <span class="c">// map existing to UserResponse (include keycloakId) and return</span>
+}
+<span class="c">// when creating a new user, do not forget:</span>
+user.setKeycloakId(request.getKeycloakId());</code></pre>
+<div class="box warn"><b class="t">Bug from the video</b>Forgetting <code>setKeycloakId</code> saves the user with a null Keycloak ID. Fix it, then check the table.</div>
+
+<h3>8b. Gateway: call user-service</h3>
+<p>Copy <code>WebClientConfig</code> and <code>UserValidationService</code> from <code>activity-service</code> into a <code>user</code> package in the gateway. Rename the service to <code>UserService</code>, add <code>RegisterRequest</code> and <code>UserResponse</code> DTOs, and make it return reactive types:</p>
+<p class="file">gateway/…/user/UserService.java</p>
+<pre><code><span class="k">public</span> Mono&lt;Boolean&gt; validateUser(String userId) {
+  <span class="k">return</span> userServiceWebClient.get()
+    .uri(<span class="s">"/api/users/{userId}/validate"</span>, userId)
+    .retrieve().bodyToMono(Boolean.class)
+    .onErrorResume(WebClientResponseException.class, e -&gt; Mono.error(e));
+}
+
+<span class="k">public</span> Mono&lt;UserResponse&gt; registerUser(RegisterRequest request) {
+  <span class="k">return</span> userServiceWebClient.post()
+    .uri(<span class="s">"/api/users/register"</span>)
+    .bodyValue(request)
+    .retrieve().bodyToMono(UserResponse.class);
+}</code></pre>
+<p>Add <code>lombok</code> and the <code>config-client</code> dependency to the gateway if they are missing.</p>
+<h3>8c. The sync filter</h3>
+<p class="file">gateway/…/KeycloakUserSyncFilter.java</p>
+<pre><code><span class="k">@Component @Slf4j @RequiredArgsConstructor</span>
+<span class="k">public class</span> KeycloakUserSyncFilter <span class="k">implements</span> WebFilter {
+  <span class="k">private final</span> UserService userService;
+
+  <span class="k">@Override</span>
+  <span class="k">public</span> Mono&lt;Void&gt; filter(ServerWebExchange exchange, WebFilterChain chain) {
+    String token  = exchange.getRequest().getHeaders().getFirst(<span class="s">"Authorization"</span>);
+    String userId = exchange.getRequest().getHeaders().getFirst(<span class="s">"X-User-ID"</span>);
+
+    <span class="k">if</span> (token == null) <span class="k">return</span> chain.filter(exchange);
+
+    RegisterRequest req = getUserDetails(token);
+    <span class="k">if</span> (userId == null &amp;&amp; req != null) userId = req.getKeycloakId();
+    <span class="k">if</span> (userId == null) <span class="k">return</span> chain.filter(exchange);
+
+    <span class="k">final</span> String finalUserId = userId;
+    <span class="k">return</span> userService.validateUser(finalUserId)
+      .flatMap(exists -&gt; {
+        <span class="k">if</span> (!exists &amp;&amp; req != null) {
+          <span class="k">return</span> userService.registerUser(req).then(Mono.empty());
+        }
+        log.info(<span class="s">"User already exists, skipping sync"</span>);
+        <span class="k">return</span> Mono.empty();
+      })
+      .then(Mono.defer(() -&gt; {
+        ServerHttpRequest mutated = exchange.getRequest().mutate()
+          .header(<span class="s">"X-User-ID"</span>, finalUserId).build();
+        <span class="k">return</span> chain.filter(exchange.mutate().request(mutated).build());
+      }));
+  }
+
+  <span class="k">private</span> RegisterRequest getUserDetails(String token) {
+    <span class="k">try</span> {
+      String raw = token.replace(<span class="s">"Bearer"</span>, <span class="s">""</span>).trim();
+      JWTClaimsSet claims = SignedJWT.parse(raw).getJWTClaimsSet();
+      RegisterRequest r = <span class="k">new</span> RegisterRequest();
+      r.setEmail(claims.getStringClaim(<span class="s">"email"</span>));
+      r.setKeycloakId(claims.getStringClaim(<span class="s">"sub"</span>));
+      r.setFirstName(claims.getStringClaim(<span class="s">"given_name"</span>));
+      r.setLastName(claims.getStringClaim(<span class="s">"family_name"</span>));
+      r.setPassword(<span class="s">"dummy@123123"</span>); <span class="c">// column is required; Keycloak holds the real password</span>
+      <span class="k">return</span> r;
+    } <span class="k">catch</span> (Exception e) { e.printStackTrace(); <span class="k">return null</span>; }
+  }
+}</code></pre>
+<p><b>What it does on every request:</b> reads the token, takes <code>sub</code>, asks user-service whether that ID exists, registers the user if not, then adds an <code>X-User-ID</code> header and passes the request on. <code>activity-service</code> reads that header.</p>
+<div class="box warn"><b class="t">Security weak point</b>This filter trusts an incoming <code>X-User-ID</code> header if the client sends one. A logged-in user could send someone else’s ID. A safer version always takes the ID from the verified token’s <code>sub</code> and overwrites the header. The filter only reads claims; it is safe to do so only because Spring Security already verified the token before the filter runs.</div>
+
+<h2 id="s9">9. Step 4: the React app</h2>
+<p><span class="step">1</span>Install:</p>
+<pre><code>npm install react-oauth2-code-pkce @reduxjs/toolkit react-redux axios</code></pre>
+<p>The library creates the verifier and challenge, redirects to Keycloak and swaps the code for tokens. You write no PKCE code yourself.</p>
+<p><span class="step">2</span>Auth settings. No client secret appears anywhere.</p>
+<p class="file">src/authConfig.js</p>
+<pre><code><span class="k">export const</span> authConfig = {
+  clientId: <span class="s">'oauth2-pkce-client'</span>,
+  authorizationEndpoint: <span class="s">'http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/auth'</span>,
+  tokenEndpoint: <span class="s">'http://localhost:8181/realms/fitness-oauth2/protocol/openid-connect/token'</span>,
+  redirectUri: <span class="s">'http://localhost:5173'</span>,
+  scope: <span class="s">'openid profile email offline_access'</span>,
+  onRefreshTokenExpire: (event) =&gt; event.logIn(),
+};</code></pre>
+<p><code>clientId</code> and <code>redirectUri</code> must match Keycloak exactly. <code>offline_access</code> asks for a long-lived refresh token.</p>
+<p><span class="step">3</span>Wrap the app.</p>
+<p class="file">src/main.jsx</p>
+<pre><code>&lt;AuthProvider authConfig={authConfig} loadingComponent={&lt;div&gt;Loading...&lt;/div&gt;}&gt;
+  &lt;Provider store={store}&gt;
+    &lt;App /&gt;
+  &lt;/Provider&gt;
+&lt;/AuthProvider&gt;</code></pre>
+<p><span class="step">4</span>Redux slice that keeps the credentials.</p>
+<p class="file">src/store/authSlice.js</p>
+<pre><code><span class="k">const</span> authSlice = createSlice({
+  name: <span class="s">'auth'</span>,
+  initialState: {
+    user:   JSON.parse(localStorage.getItem(<span class="s">'user'</span>)) || <span class="k">null</span>,
+    token:  localStorage.getItem(<span class="s">'token'</span>)  || <span class="k">null</span>,
+    userId: localStorage.getItem(<span class="s">'userId'</span>) || <span class="k">null</span>,
+  },
+  reducers: {
+    setCredentials: (state, action) =&gt; {
+      state.user = action.payload.user;
+      state.token = action.payload.token;
+      state.userId = action.payload.user.sub;  <span class="c">// sub = Keycloak user ID</span>
+      localStorage.setItem(<span class="s">'token'</span>, action.payload.token);
+      localStorage.setItem(<span class="s">'user'</span>, JSON.stringify(action.payload.user));
+      localStorage.setItem(<span class="s">'userId'</span>, action.payload.user.sub);
+    },
+    logout: (state) =&gt; {
+      state.user = state.token = state.userId = <span class="k">null</span>;
+      [<span class="s">'token'</span>,<span class="s">'user'</span>,<span class="s">'userId'</span>].forEach(k =&gt; localStorage.removeItem(k));
+    },
+  },
+});</code></pre>
+<p><span class="step">5</span>Login, logout and saving the token.</p>
+<p class="file">src/App.jsx</p>
+<pre><code><span class="k">const</span> { token, tokenData, logIn, logOut } = useContext(AuthContext);
+<span class="k">const</span> dispatch = useDispatch();
+
+useEffect(() =&gt; {
+  <span class="k">if</span> (token) dispatch(setCredentials({ token, user: tokenData }));
+}, [token, tokenData, dispatch]);
+
+<span class="c">// no token: show &lt;Button onClick={() =&gt; logIn()}&gt;Login&lt;/Button&gt;</span>
+<span class="c">// token: show routes /activities and /activities/:id, plus a Logout button</span></code></pre>
+<p><span class="step">6</span>Axios adds the headers to every call.</p>
+<p class="file">src/services/api.js</p>
+<pre><code><span class="k">const</span> api = axios.create({ baseURL: <span class="s">'http://localhost:8080/api'</span> });
+
+api.interceptors.request.use((config) =&gt; {
+  <span class="k">const</span> userId = localStorage.getItem(<span class="s">'userId'</span>);
+  <span class="k">const</span> token  = localStorage.getItem(<span class="s">'token'</span>);
+  <span class="k">if</span> (token)  config.headers[<span class="s">'Authorization'</span>] = <span class="s">`Bearer ${token}`</span>;
+  <span class="k">if</span> (userId) config.headers[<span class="s">'X-User-ID'</span>] = userId;
+  <span class="k">return</span> config;  <span class="c">// required, or requests fail with a cancelToken error</span>
+});
+
+<span class="k">export const</span> getActivities = () =&gt; api.get(<span class="s">'/activities'</span>);
+<span class="k">export const</span> addActivity = (a) =&gt; api.post(<span class="s">'/activities'</span>, a);
+<span class="k">export const</span> getActivityDetail = (id) =&gt; api.get(<span class="s">`/recommendations/activity/${id}`</span>);</code></pre>
+
+<h2 id="s10">10. Step 5: CORS</h2>
+<p>The browser treats <code>localhost:5173</code> and <code>localhost:8080</code> as different origins and blocks the call unless the gateway allows it. Add this bean to <code>SecurityConfig</code> (use the <b>reactive</b> CORS classes):</p>
+<pre><code><span class="k">@Bean</span>
+<span class="k">public</span> CorsConfigurationSource corsConfigurationSource() {
+  CorsConfiguration c = <span class="k">new</span> CorsConfiguration();
+  c.setAllowedOrigins(List.of(<span class="s">"http://localhost:5173"</span>));
+  c.setAllowedMethods(List.of(<span class="s">"GET"</span>,<span class="s">"POST"</span>,<span class="s">"PUT"</span>,<span class="s">"DELETE"</span>,<span class="s">"OPTIONS"</span>));
+  c.setAllowedHeaders(List.of(<span class="s">"Authorization"</span>,<span class="s">"Content-Type"</span>,<span class="s">"X-User-ID"</span>));
+  c.setAllowCredentials(<span class="k">true</span>);
+  UrlBasedCorsConfigurationSource s = <span class="k">new</span> UrlBasedCorsConfigurationSource();
+  s.registerCorsConfiguration(<span class="s">"/**"</span>, c);
+  <span class="k">return</span> s;
+}</code></pre>
+<p>Every custom header you send (such as <code>X-User-ID</code>) must be in the allowed list. CORS and the token check are separate: a call needs both.</p>
+
+<h2 id="s11">11. Test it</h2>
+<h3>In Postman</h3>
+<p>Authorization tab → OAuth 2.0 → Configure New Token: grant type <b>Authorization Code (With PKCE)</b>, Auth URL and Access Token URL from step 6, Client ID <code>oauth2-pkce-client</code>, no secret, code challenge method <b>SHA-256</b>. Click <b>Get New Access Token</b>, log in as <code>user1</code>, then <b>Use Token</b>. The call now returns 200. Use <b>Refresh</b> when it expires.</p>
+<h3>In the browser</h3>
+<ol>
+<li>Open <code>localhost:5173</code> and click Login.</li>
+<li>Network tab: the request to <code>…/auth</code> contains <code>code_challenge</code> and <code>code_challenge_method=S256</code>. The POST to <code>…/token</code> contains <code>code_verifier</code> and no secret.</li>
+<li>Application tab → Local Storage: <code>token</code>, <code>user</code>, <code>userId</code> appear.</li>
+<li>In Keycloak create <code>user2</code>, log in as that user, add an activity, then check the users table: the new user appears with its <code>keycloakId</code>.</li>
+</ol>
+<h3>Full request path</h3>
+<ol>
+<li>React sends <code>Authorization: Bearer …</code> and <code>X-User-ID</code> to the gateway.</li>
+<li>CORS is checked, then the token signature and expiry.</li>
+<li>The sync filter confirms or creates the user.</li>
+<li><code>activity-service</code> validates the user, saves the activity and publishes it to RabbitMQ.</li>
+<li><code>ai-service</code> creates the recommendation.</li>
+</ol>
+
+<h2 id="s12">12. Common problems and fixes</h2>
+<div class="tw"><table>
+<tr><th>Problem</th><th>Cause and fix</th></tr>
+<tr><td>401 on every call</td><td>No <code>Authorization</code> header. Check the interceptor returns <code>config</code> and the token is in localStorage.</td></tr>
+<tr><td>“Invalid redirect URI”</td><td><code>redirectUri</code> in <code>authConfig.js</code> must equal the client’s Valid redirect URIs.</td></tr>
+<tr><td>Postman “page not found”</td><td>Wrong realm name or client ID in the URLs. Copy them from the OpenID Endpoint Configuration.</td></tr>
+<tr><td>CORS error</td><td>Gateway does not allow the origin or the <code>X-User-ID</code> header. Use the reactive CORS classes.</td></tr>
+<tr><td>Gateway config not loaded</td><td>Config file must be named <code>api-gateway.yml</code> (the app name).</td></tr>
+<tr><td><code>keycloakId</code> null in DB</td><td>Missing <code>user.setKeycloakId(...)</code> in <code>UserService.register</code>.</td></tr>
+<tr><td>User not created by the filter</td><td>The filter must fall back to the token’s <code>sub</code> when <code>X-User-ID</code> is missing.</td></tr>
+<tr><td>Backend sees null user ID</td><td>The activity request had no <code>userId</code>. Read <code>@RequestHeader("X-User-ID")</code> and set it on the request.</td></tr>
+<tr><td>503 after a restart</td><td>The service is not yet registered with Eureka. Wait a few seconds.</td></tr>
+<tr><td>Lombok getters missing</td><td>After a <code>pom.xml</code> change, set annotation processing to “obtain processors from project classpath” and rebuild.</td></tr>
+<tr><td>Wrong gateway dependency</td><td>Use the reactive gateway starter, not the MVC one.</td></tr>
+</table></div>
+
+<div class="box bad"><b class="t">Before real use</b>Tokens in <code>localStorage</code> can be read by injected scripts. Use HTTPS, turn off direct access grants, do not store a dummy password, make sure internal services are unreachable except through the gateway, and add Keycloak roles if different users need different permissions.</div>
+
+<footer>Based on the EmbarkX fitness microservices course video. Keycloak’s admin screens change between versions, so labels may differ slightly.</footer>
+</div>
+</body>
+</html>

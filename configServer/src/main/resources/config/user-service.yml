@@ -1,0 +1,23 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: user-service
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://pg-23f3b61a-userservicehardik.f.aivencloud.com:25489/defaultdb?sslmode=require}
+    username: ${POSTGRES_USER:avnadmin}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:2139/eureka}
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP:true}
+    hostname: ${EUREKA_HOSTNAME:127.0.0.1}
+    ip-address: 127.0.0.1

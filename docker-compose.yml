@@ -1,0 +1,203 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: fitness-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: fitness-keycloak
+    command: start-dev
+    ports:
+      - "8087:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - fitness-net
+
+  eureka:
+    build: ./eurka
+    container_name: fitness-eureka
+    ports:
+      - "2139:2139"
+    environment:
+      EUREKA_URI: http://eureka:2139/eureka/
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2139/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  config-server:
+    build: ./configServer
+    container_name: fitness-config-server
+    ports:
+      - "18888:18888"
+    environment:
+      EUREKA_URI: http://eureka:2139/eureka/
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: config-server
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18888/api-gateway/default"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  user-service:
+    build: ./userservice
+    container_name: fitness-user-service
+    ports:
+      - "8081:8081"
+    environment:
+      CONFIG_SERVER_IMPORT: optional:configserver:http://config-server:18888
+      EUREKA_URI: http://eureka:2139/eureka/
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: user-service
+      POSTGRES_URL: ${POSTGRES_URL}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      eureka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8081"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  activity-service:
+    build: ./activityservice
+    container_name: fitness-activity-service
+    ports:
+      - "8080:8080"
+    environment:
+      CONFIG_SERVER_IMPORT: optional:configserver:http://config-server:18888
+      EUREKA_URI: http://eureka:2139/eureka/
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: activity-service
+      MONGO_ACTIVITY_URI: ${MONGO_ACTIVITY_URI}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-guest}
+    depends_on:
+      eureka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  ai-service:
+    build: ./aiservice
+    container_name: fitness-ai-service
+    ports:
+      - "8083:8083"
+    environment:
+      CONFIG_SERVER_IMPORT: optional:configserver:http://config-server:18888
+      EUREKA_URI: http://eureka:2139/eureka/
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: ai-service
+      MONGO_AI_URI: ${MONGO_AI_URI}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-guest}
+      GEMINI_API_URL: ${GEMINI_API_URL}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    depends_on:
+      eureka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8083"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  api-gateway:
+    build: ./apiGateway
+    container_name: fitness-api-gateway
+    ports:
+      - "8085:8085"
+    environment:
+      CONFIG_SERVER_IMPORT: optional:configserver:http://config-server:18888
+      EUREKA_URI: http://eureka:2139/eureka/
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: api-gateway
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/fitness-oauth2/protocol/openid-connect/certs
+    depends_on:
+      eureka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8085"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fitness-net
+
+  frontend:
+    build: ./fitness-frontend
+    container_name: fitness-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - fitness-net
+
+volumes:
+  keycloak_data:
+
+networks:
+  fitness-net:
+    driver: bridge

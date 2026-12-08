@@ -1,0 +1,226 @@
+{
+  "info": {
+    "_postman_id": "47872fad-054f-4512-a1bd-5d25850e61f1",
+    "name": "Fitness Microservices (All)",
+    "description": "Complete collection for Fitness Microservices including Activity Service and User Service.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "activityServiceUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "userServiceUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "usr_sample_123",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Activity Service",
+      "description": "Endpoints served by Activity Service on port 8080",
+      "item": [
+        {
+          "name": "Track Activity - Running",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains activity ID\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.id).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"lastActivityId\", jsonData.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"type\": \"RUNNING\",\n  \"duration\": 45,\n  \"caloriesBurned\": 420,\n  \"startTime\": \"2026-11-24T06:30:00\",\n  \"additionalMetrics\": {\n    \"distanceKm\": 6.8,\n    \"avgPace\": \"6:37 min/km\",\n    \"avgHeartRate\": 154,\n    \"maxHeartRate\": 172,\n    \"cadence\": 160\n  }\n}"
+            },
+            "url": {
+              "raw": "{{activityServiceUrl}}/api/activities",
+              "host": [
+                "{{activityServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Track Activity - Weight Training",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"type\": \"WEIGHT_TRAINING\",\n  \"duration\": 60,\n  \"caloriesBurned\": 320,\n  \"startTime\": \"2026-11-24T17:00:00\",\n  \"additionalMetrics\": {\n    \"muscleGroup\": \"Chest & Triceps\",\n    \"exercises\": [\n      {\n        \"name\": \"Bench Press\",\n        \"sets\": 4,\n        \"reps\": 10,\n        \"weightKg\": 75\n      },\n      {\n        \"name\": \"Incline Dumbbell Press\",\n        \"sets\": 3,\n        \"reps\": 12,\n        \"weightKg\": 24\n      }\n    ],\n    \"restBetweenSetsSeconds\": 90\n  }\n}"
+            },
+            "url": {
+              "raw": "{{activityServiceUrl}}/api/activities",
+              "host": [
+                "{{activityServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Track Activity - Cycling",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"type\": \"CYCLING\",\n  \"duration\": 75,\n  \"caloriesBurned\": 580,\n  \"startTime\": \"2026-11-24T08:00:00\",\n  \"additionalMetrics\": {\n    \"distanceKm\": 25.4,\n    \"avgSpeedKmh\": 20.3,\n    \"elevationGainMeters\": 210\n  }\n}"
+            },
+            "url": {
+              "raw": "{{activityServiceUrl}}/api/activities",
+              "host": [
+                "{{activityServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User Service",
+      "description": "Endpoints served by User Service on port 8081",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Extract registered userId\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.id) {",
+                  "        pm.environment.set(\"userId\", jsonData.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"Secret123!\",\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Doe\",\n  \"keycloakId\": \"kc-user-001\"\n}"
+            },
+            "url": {
+              "raw": "{{userServiceUrl}}/api/users/register",
+              "host": [
+                "{{userServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{userServiceUrl}}/api/users/{{userId}}",
+              "host": [
+                "{{userServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{userServiceUrl}}/api/users/{{userId}}/validate",
+              "host": [
+                "{{userServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
