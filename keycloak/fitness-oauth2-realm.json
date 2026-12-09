@@ -1,0 +1,45 @@
+{
+  "realm": "fitness-oauth2",
+  "enabled": true,
+  "registrationAllowed": true,
+  "clients": [
+    {
+      "clientId": "oauth2-pkce-client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "https://fitness-microservice-plum.vercel.app",
+        "https://fitness-microservice-plum.vercel.app/*",
+        "http://localhost:5173",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "https://fitness-microservice-plum.vercel.app",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://fitness-microservice-plum.vercel.app/*##http://localhost:5173/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "hardiksin12334",
+      "email": "hardiksinghbaghel01@gmail.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "hardik",
+      "lastName": "Singh",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user123",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
